@@ -60,7 +60,7 @@ export async function estimateAndSignUserOperation(context, operation) {
   }
   return signUserOperation(context, {
     ...operation,
-    verificationGasLimit: estimate.verificationGasLimit + VERIFICATION_GAS_MARGIN,
+    verificationGasLimit: estimate.verificationGasLimit * 5n / 4n + VERIFICATION_GAS_MARGIN,
     callGasLimit: estimate.callGasLimit + CALL_GAS_MARGIN,
     preVerificationGas: estimate.preVerificationGas + PRE_VERIFICATION_GAS_MARGIN,
   });
