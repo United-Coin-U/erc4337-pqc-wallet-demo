@@ -22,6 +22,19 @@ export function buildTokenTransferUserOperation(operation, { accountAbi, token, 
   };
 }
 
+async function atStage(stage, operation, call) {
+  try {
+    return await call();
+  } catch (error) {
+    const signatureBytes = operation.signature ? size(operation.signature) : "n/a";
+    const detail = error.details && error.details !== error.shortMessage ? ` | ${error.details}` : "";
+    throw new Error(
+      `Bundler ${stage} failed (signature ${signatureBytes} bytes): ${error.shortMessage ?? error.message}${detail}`,
+      { cause: error },
+    );
+  }
+}
+
 async function signUserOperation({ chain, entryPoint, abi, signer }, operation) {
   const hash = await chain.readContract({
     address: entryPoint,
@@ -40,10 +53,8 @@ export async function estimateAndSignUserOperation(context, operation) {
     callGasLimit: 100_000n,
     preVerificationGas: 500_000n,
   });
-  const estimate = await bundler.estimateUserOperationGas({
-    ...draft.signed,
-    entryPointAddress: entryPoint,
-  });
+  const estimate = await atStage("estimateUserOperationGas", draft.signed, () =>
+    bundler.estimateUserOperationGas({ ...draft.signed, entryPointAddress: entryPoint }));
   if (estimate.verificationGasLimit <= 0n || estimate.preVerificationGas <= 0n) {
     throw new Error("The bundler returned an incomplete gas estimate.");
   }
@@ -56,7 +67,8 @@ export async function estimateAndSignUserOperation(context, operation) {
 }
 
 export async function submitUserOperation({ chain, bundler, entryPoint, abi }, { hash, signed }) {
-  const returnedHash = await bundler.sendUserOperation({ ...signed, entryPointAddress: entryPoint });
+  const returnedHash = await atStage("sendUserOperation", signed, () =>
+    bundler.sendUserOperation({ ...signed, entryPointAddress: entryPoint }));
   if (returnedHash.toLowerCase() !== hash.toLowerCase()) throw new Error("Unexpected UserOperation hash.");
   const opReceipt = await bundler.waitForUserOperationReceipt({ hash, timeout: 90_000 });
   // Bundlers differ in receipt shape: prefer the nested transaction receipt, fall back to log entries.
