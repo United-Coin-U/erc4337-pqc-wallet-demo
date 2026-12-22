@@ -1,0 +1,67 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="900" height="510" font-family="system-ui, -apple-system, sans-serif" fill="#243447" viewBox="0 0 900 510" role="img" aria-labelledby="pq-system-title pq-system-desc">
+  <title id="pq-system-title">BSC ERC-4337 post-quantum wallet architecture</title>
+  <desc id="pq-system-desc">The wallet sends a signed UserOperation to a bundler, which submits a BSC transaction to EntryPoint. EntryPoint deploys the account through SenderCreator and the factory. The account verifies its signature through a BSC precompile before executing the operation.</desc>
+  <defs>
+    <marker id="pq-system-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M0 0 L10 5 L0 10 Z" fill="#91adc3"/>
+    </marker>
+  </defs>
+  <rect x="0" y="0" width="900" height="510" rx="10" fill="#fff"/>
+  <rect x="20" y="55" width="170" height="75" rx="8" fill="#edf5fc" stroke="#c5d9e9"/>
+  <text x="105.0" y="80" text-anchor="middle" font-size="17" font-weight="600">PQ wallet</text>
+  <text x="105.0" y="103" text-anchor="middle" font-size="13">Local keys and PQ signing</text>
+  <rect x="290" y="55" width="170" height="75" rx="8" fill="#edf5fc" stroke="#c5d9e9"/>
+  <text x="375.0" y="80" text-anchor="middle" font-size="17" font-weight="600">Bundler</text>
+  <text x="375.0" y="103" text-anchor="middle" font-size="13">Estimate, simulate, bundle</text>
+  <path d="M190 92 H280" fill="none" stroke="#91adc3" stroke-width="1.6" marker-end="url(#pq-system-arrow)"/>
+  <text x="240" y="72" text-anchor="middle" font-size="13" style="fill:#243447">UserOperation</text>
+  <path d="M460 92 H590" fill="none" stroke="#91adc3" stroke-width="1.6" marker-end="url(#pq-system-arrow)"/>
+  <text x="525" y="65" text-anchor="middle" font-size="13" style="fill:#243447">BSC transaction</text>
+  <text x="525" y="83" text-anchor="middle" font-size="13" style="fill:#243447">handleOps</text>
+  <rect x="600" y="20" width="280" height="155" rx="9" fill="#f1f7f4" stroke="#b8d3c4"/>
+  <text x="740" y="48" text-anchor="middle" font-size="18" style="fill:#285e49">BSC validator network</text>
+  <rect x="620" y="67" width="65" height="44" rx="5" fill="#fff" stroke="#9cbdad"/>
+  <text x="652" y="94" text-anchor="middle" font-size="14" style="fill:#243447">Node</text>
+  <rect x="705" y="67" width="65" height="44" rx="5" fill="#fff" stroke="#9cbdad"/>
+  <text x="737" y="94" text-anchor="middle" font-size="14" style="fill:#243447">Node</text>
+  <rect x="790" y="67" width="65" height="44" rx="5" fill="#fff" stroke="#9cbdad"/>
+  <text x="822" y="94" text-anchor="middle" font-size="14" style="fill:#243447">Node</text>
+  <text x="740" y="137" text-anchor="middle" font-size="14" style="fill:#243447">Executes and validates blocks</text>
+  <text x="740" y="159" text-anchor="middle" font-size="13" style="fill:#243447">Maintains a shared chain state</text>
+  <path d="M740 175 V215" fill="none" stroke="#91adc3" stroke-width="1.6" marker-end="url(#pq-system-arrow)"/>
+  <text x="730" y="201" text-anchor="end" font-size="13" style="fill:#243447">BSC nodes execute the contracts below</text>
+  <rect x="365" y="220" width="515" height="240" rx="9" fill="#f6f9fc" stroke="#dce5ed"/>
+  <text x="385" y="245" text-anchor="start" font-size="15" style="fill:#243447">On-chain contracts validate and execute UserOperations</text>
+  <rect x="385" y="265" width="130" height="60" rx="8" fill="#edf5fc" stroke="#c5d9e9"/>
+  <text x="450.0" y="290" text-anchor="middle" font-size="17" font-weight="600">EntryPoint</text>
+  <text x="450.0" y="313" text-anchor="middle" font-size="13">ERC-4337</text>
+  <rect x="565" y="265" width="140" height="60" rx="8" fill="#edf5fc" stroke="#c5d9e9"/>
+  <text x="635.0" y="290" text-anchor="middle" font-size="17" font-weight="600">PQAccount</text>
+  <text x="635.0" y="313" text-anchor="middle" font-size="13">Key hash and balance</text>
+  <rect x="750" y="265" width="110" height="60" rx="8" fill="#edf5fc" stroke="#c5d9e9"/>
+  <text x="805" y="289" text-anchor="middle" font-size="15" font-weight="600">
+    <tspan x="805">Contract</tspan>
+    <tspan x="805" dy="20" font-weight="400">or recipient</tspan>
+  </text>
+  <path d="M515 294 H555" fill="none" stroke="#91adc3" stroke-width="1.6" marker-end="url(#pq-system-arrow)"/>
+  <path d="M705 294 H740" fill="none" stroke="#91adc3" stroke-width="1.6" marker-end="url(#pq-system-arrow)"/>
+  <rect x="385" y="375" width="130" height="60" rx="8" fill="#edf5fc" stroke="#c5d9e9"/>
+  <text x="450.0" y="400" text-anchor="middle" font-size="17" font-weight="600">Factory</text>
+  <text x="450.0" y="423" text-anchor="middle" font-size="13">Creates account</text>
+  <rect x="555" y="375" width="305" height="60" rx="8" fill="#edf5fc" stroke="#c5d9e9"/>
+  <text x="707.5" y="394" text-anchor="middle" font-size="17" font-weight="600">BSC signature precompiles</text>
+  <text x="707.5" y="414" text-anchor="middle" font-size="12">ML-DSA-65 (0x71)</text>
+  <text x="707.5" y="429" text-anchor="middle" font-size="12">SLH-DSA-SHA2-128s (0x72)</text>
+  <path d="M450 325 V365" fill="none" stroke="#91adc3" stroke-width="1.6" marker-end="url(#pq-system-arrow)"/>
+  <text x="458" y="345" font-size="10">via<tspan x="458" dy="13">SenderCreator</tspan></text>
+  <path d="M515 405 H535 V315 H555" fill="none" stroke="#91adc3" stroke-width="1.6" marker-end="url(#pq-system-arrow)"/>
+  <path d="M635 325 V365" fill="none" stroke="#91adc3" stroke-width="1.6" marker-end="url(#pq-system-arrow)"/>
+  <text x="645" y="350" text-anchor="start" font-size="13" style="fill:#243447">Verify signature</text>
+  <rect x="20" y="230" width="315" height="194" rx="8" fill="#f6f9fc" stroke="#dce5ed"/>
+  <text x="38" y="258" text-anchor="start" font-size="17" style="fill:#243447">Two signatures, two roles</text>
+  <text x="38" y="294" text-anchor="start" font-size="14" style="fill:#243447">Outer transaction: bundler ECDSA signature</text>
+  <text x="38" y="317" text-anchor="start" font-size="13" style="fill:#243447">Submits the bundle to EntryPoint</text>
+  <text x="38" y="355" text-anchor="start" font-size="14" style="fill:#243447">UserOperation: wallet PQ signature</text>
+  <text x="38" y="378" text-anchor="start" font-size="13" style="fill:#243447">Authorizes the wallet operation</text>
+  <text x="450" y="488" text-anchor="middle" font-size="14" style="fill:#243447">The wallet holds the PQ private key. The on-chain PQAccount holds the funds.</text>
+</svg>
