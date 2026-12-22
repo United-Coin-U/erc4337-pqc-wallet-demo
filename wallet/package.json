@@ -1,0 +1,11 @@
+{
+  "name": "erc4337-demo-wallet",
+  "private": true,
+  "scripts": {
+    "demo": "node demo.mjs"
+  },
+  "dependencies": {
+    "@noble/post-quantum": "0.6.1",
+    "viem": "2.58.10"
+  }
+}
