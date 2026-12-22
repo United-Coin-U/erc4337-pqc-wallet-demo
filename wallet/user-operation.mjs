@@ -59,8 +59,19 @@ export async function submitUserOperation({ chain, bundler, entryPoint, abi }, {
   const returnedHash = await bundler.sendUserOperation({ ...signed, entryPointAddress: entryPoint });
   if (returnedHash.toLowerCase() !== hash.toLowerCase()) throw new Error("Unexpected UserOperation hash.");
   const opReceipt = await bundler.waitForUserOperationReceipt({ hash, timeout: 90_000 });
-  const receipt = await chain.waitForTransactionReceipt({ hash: opReceipt.receipt.transactionHash });
-  if (!opReceipt.success || receipt.status !== "success") throw new Error("UserOperation failed.");
+  // Bundlers differ in receipt shape: prefer the nested transaction receipt, fall back to log entries.
+  const transactionHash =
+    opReceipt.receipt?.transactionHash ?? opReceipt.transactionHash ?? opReceipt.logs?.[0]?.transactionHash;
+  if (!transactionHash) {
+    throw new Error(
+      `The bundler's UserOperation receipt has no transaction hash (success=${opReceipt.success}, ` +
+      `fields: ${Object.keys(opReceipt).join(", ")}).`,
+    );
+  }
+  const receipt = await chain.waitForTransactionReceipt({ hash: transactionHash });
+  if (!opReceipt.success || receipt.status !== "success") {
+    throw new Error(`UserOperation failed${opReceipt.reason ? `: ${opReceipt.reason}` : ""} (transaction ${transactionHash}).`);
+  }
 
   const events = parseEventLogs({ abi, logs: receipt.logs }).filter(
     (event) => isAddressEqual(event.address, entryPoint) && event.args?.userOpHash === hash,
