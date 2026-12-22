@@ -90,8 +90,17 @@ async function fundTokenBalance({ chain, wallet, funder, sender, amount, gasPric
     functionName: "transfer", args: [sender, amount], gasPrice, type: "legacy",
   });
   const receipt = await chain.waitForTransactionReceipt({ hash });
-  const after = await read("balanceOf", [sender]);
-  if (receipt.status !== "success" || after - before !== amount) throw new Error(`Funding ${TOKEN_SYMBOL} was not confirmed.`);
+  if (receipt.status !== "success") throw new Error(`Funding ${TOKEN_SYMBOL} reverted in ${hash}.`);
+  // Read at the receipt's block so a lagging RPC replica cannot return a stale balance.
+  const after = await chain.readContract({
+    address: TOKEN_ADDRESS, abi: erc20Abi, functionName: "balanceOf", args: [sender], blockNumber: receipt.blockNumber,
+  });
+  if (after - before !== amount) {
+    throw new Error(
+      `Funding ${TOKEN_SYMBOL} in ${hash} changed the wallet balance by ${formatUnits(after - before, decimals)}, ` +
+      `expected ${formatUnits(amount, decimals)} (before ${formatUnits(before, decimals)}, after ${formatUnits(after, decimals)}).`,
+    );
+  }
   return hash;
 }
 
