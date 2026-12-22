@@ -63,17 +63,19 @@ async function fundPredictedAccount({ chain, wallet, funder, sender, amount, gas
     account: funder, chain: null, to: sender, value: amount, gasPrice, type: "legacy",
   });
   const receipt = await chain.waitForTransactionReceipt({ hash });
+  if (receipt.status !== "success") throw new Error(`Funding the undeployed wallet reverted in ${hash}.`);
+  // Read at the receipt's block so a lagging RPC replica cannot return stale state.
   const [fundedBalance, fundedCode] = await Promise.all([
-    chain.getBalance({ address: sender }),
-    chain.getBytecode({ address: sender }),
+    chain.getBalance({ address: sender, blockNumber: receipt.blockNumber }),
+    chain.getBytecode({ address: sender, blockNumber: receipt.blockNumber }),
   ]);
-  if (
-    receipt.status !== "success" ||
-    fundedBalance - balanceBeforeFunding !== amount ||
-    (fundedCode && fundedCode !== "0x")
-  ) {
-    throw new Error("Funding the undeployed wallet was not confirmed.");
+  if (fundedBalance - balanceBeforeFunding !== amount) {
+    throw new Error(
+      `Funding in ${hash} changed the wallet balance by ${formatEther(fundedBalance - balanceBeforeFunding)} BNB, ` +
+      `expected ${formatEther(amount)} (before ${formatEther(balanceBeforeFunding)}, after ${formatEther(fundedBalance)}).`,
+    );
   }
+  if (fundedCode && fundedCode !== "0x") throw new Error("The predicted wallet already has code after funding.");
   return hash;
 }
 
@@ -143,7 +145,8 @@ async function run(algorithm, signer) {
   const salt = bytesToHex(randomBytes(32));
   const factoryArgs = [signer.id, signer.ownerKeyHash, salt];
   const sender = await predictAccountAddress(chain, factory, factoryAbi, factoryArgs);
-  const getNonce = () => chain.readContract({ address: entryPoint, abi, functionName: "getNonce", args: [sender, 0n] });
+  const getNonce = (blockNumber) =>
+    chain.readContract({ address: entryPoint, abi, functionName: "getNonce", args: [sender, 0n], blockNumber });
   const baseOperation = { sender, maxFeePerGas: gasPrice, maxPriorityFeePerGas: gasPrice };
   const operationContext = { chain, bundler, entryPoint, abi, signer };
 
@@ -166,22 +169,24 @@ async function run(algorithm, signer) {
   if (!deployed || !isAddressEqual(deployed.args.sender, sender) || !isAddressEqual(deployed.args.factory, factory)) {
     throw new Error("Expected AccountDeployed event not found.");
   }
-  const accountCode = await chain.getBytecode({ address: sender });
-  if (!accountCode || accountCode === "0x" || await getNonce() !== 1n) throw new Error("Wallet creation was not confirmed.");
+  const createdBlock = created.receipt.blockNumber;
+  const accountCode = await chain.getBytecode({ address: sender, blockNumber: createdBlock });
+  if (!accountCode || accountCode === "0x" || await getNonce(createdBlock) !== 1n) throw new Error("Wallet creation was not confirmed.");
   console.log(`Created ${sender} in ${created.receipt.transactionHash} (UserOperation ${created.hash}, ${created.encodedBytes} bytes)`);
 
   const recipient = privateKeyToAddress(generatePrivateKey());
-  const tokenBalance = (address) =>
-    chain.readContract({ address: TOKEN_ADDRESS, abi: erc20Abi, functionName: "balanceOf", args: [address] });
+  const tokenBalance = (address, blockNumber) =>
+    chain.readContract({ address: TOKEN_ADDRESS, abi: erc20Abi, functionName: "balanceOf", args: [address], blockNumber });
   const before = await tokenBalance(recipient);
   const transferOperation = buildTokenTransferUserOperation(
-    { ...baseOperation, nonce: await getNonce() },
+    { ...baseOperation, nonce: await getNonce(createdBlock) },
     { accountAbi, token: TOKEN_ADDRESS, recipient, amount: TRANSFER_AMOUNT },
   );
   const signedTransfer = await estimateAndSignUserOperation(operationContext, transferOperation);
   const sent = await submitUserOperation(operationContext, signedTransfer);
-  const after = await tokenBalance(recipient);
-  if (after - before !== TRANSFER_AMOUNT || await getNonce() !== 2n) throw new Error("Transfer was not confirmed.");
+  const sentBlock = sent.receipt.blockNumber;
+  const after = await tokenBalance(recipient, sentBlock);
+  if (after - before !== TRANSFER_AMOUNT || await getNonce(sentBlock) !== 2n) throw new Error("Transfer was not confirmed.");
   console.log(`Sent ${formatUnits(after - before, TOKEN_DECIMALS)} ${TOKEN_SYMBOL} to ${recipient} in ${sent.receipt.transactionHash} (UserOperation ${sent.hash}, ${sent.encodedBytes} bytes)`);
 }
 
